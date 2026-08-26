@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Oroboro // Stat-Clock HUD</title>
+    <style>
+        :root {
+            --hud-teal: #00ffcc;
+            --hud-purple: #c77dff;
+            --hud-red: #ff3366;
+            --hud-glow: rgba(0, 255, 204, 0.4);
+            --bg-glass: rgba(5, 10, 20, 0.90);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: monospace;
+            color: #e0fbfc;
+        }
+
+        body {
+            background-color: #020408;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Ambient Hologram Grid Background */
+        .holo-bg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(0,255,204,0.08) 0%, transparent 60%),
+                linear-gradient(rgba(0,255,204,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,255,204,0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 30px 30px, 30px 30px;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* The Main Stat-Clock Container (Looks like an RPG Stat Chart, functions as a Clock) */
+        .stat-clock-core {
+            position: relative;
+            width: 360px;
+            height: 360px;
+            border-radius: 50%;
+            background: var(--bg-glass);
+            border: 2px solid var(--hud-teal);
+            box-shadow: 0 0 30px rgba(0, 255, 204, 0.3), inset 0 0 20px rgba(0, 255, 204, 0.2);
+            backdrop-filter: blur(14px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        /* Outer Rotating Astrolabe Rings */
+        .ring-outer {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 1px dashed rgba(199, 125, 255, 0.4);
+            animation: spin-slow 25s linear infinite;
+            pointer-events: none;
+        }
+
+        .ring-middle {
+            position: absolute;
+            width: 82%;
+            height: 82%;
+            border-radius: 50%;
+            border: 2px dotted var(--hud-teal);
+            opacity: 0.6;
+            animation: spin-reverse 15s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes spin-reverse {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+
+        /* Stat Chart Bars / Readouts around the edge */
+        .stat-readout {
+            position: absolute;
+            font-size: 9px;
+            letter-spacing: 1px;
+            color: var(--hud-purple);
+            text-transform: uppercase;
+            background: rgba(0,0,0,0.6);
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid rgba(199, 125, 255, 0.3);
+        }
+
+        .stat-top { top: 12px; }
+        .stat-bottom { bottom: 12px; }
+        .stat-left { left: 8px; transform: rotate(-90deg); }
+        .stat-right { right: 8px; transform: rotate(90deg); }
+
+        /* Clock Hands / Vectors (Driven by real-time hours/minutes/seconds) */
+        .clock-hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom center;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .hand-hour {
+            width: 4px;
+            height: 70px;
+            background: var(--hud-teal);
+            box-shadow: 0 0 8px var(--hud-teal);
+            border-radius: 2px;
+        }
+
+        .hand-minute {
+            width: 3px;
+            height: 105px;
+            background: #e0fbfc;
+            box-shadow: 0 0 6px #fff;
+            border-radius: 2px;
+        }
+
+        .hand-second {
+            width: 1px;
+            height: 120px;
+            background: var(--hud-red);
+            box-shadow: 0 0 8px var(--hud-red);
+        }
+
+        /* Center Core / ImpulsIV Easter Egg Readout */
+        .core-hub {
+            position: absolute;
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,51,102,0.3) 0%, rgba(5,10,20,0.95) 80%);
+            border: 2px solid var(--hud-red);
+            box-shadow: 0 0 15px rgba(255,51,102,0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 8;
+            cursor: pointer;
+        }
+
+        .core-time {
+            font-size: 11px;
+            font-weight: bold;
+            color: #fff;
+            letter-spacing: 0.5px;
+        }
+
+        .core-tag {
+            font-size: 7px;
+            color: var(--hud-red);
+            letter-spacing: 1px;
+            margin-top: 2px;
+        }
+
+        /* Floating Stat Corner HUD Elements */
+        .corner-hud {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            font-size: 9px;
+            color: rgba(0,255,204,0.7);
+            line-height: 1.4;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="holo-bg"></div>
+
+    <div class="corner-hud">
+        SYS // OROBORO GRID<br>
+        LOC: EPCOT SECTOR<br>
+        MODE: IMPULSIV.CLK
+    </div>
+
+    <!-- The Stat-Chart Clock Core -->
+    <div class="stat-clock-core" id="statClock">
+        <div class="ring-outer"></div>
+        <div class="ring-middle"></div>
+
+        <!-- Stat Chart Badges -->
+        <div class="stat-readout stat-top">SYNC: 99.4%</div>
+        <div class="stat-readout stat-bottom">VAL: IMPULSIV</div>
+        <div class="stat-readout stat-left">PWR: 04V</div>
+        <div class="stat-readout stat-right">GRID: 01</div>
+
+        <!-- Clock Hands -->
+        <div class="clock-hand hand-hour" id="hourHand"></div>
+        <div class="clock-hand hand-minute" id="minHand"></div>
+        <div class="clock-hand hand-second" id="secHand"></div>
+
+        <!-- Central Hub / Digital Readout -->
+        <div class="core-hub" onclick="triggerImpulse()">
+            <div class="core-time" id="digitalTime">12:40</div>
+            <div class="core-tag">IMPULSIV</div>
+        </div>
+    </div>
+
+    <script>
+        function updateClock() {
+            const now = new Date();
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+            const seconds = now.getSeconds();
+            const milliseconds = now.getMilliseconds();
+
+            // Calculate degrees for analog clock hands
+            const secondDegrees = ((seconds + milliseconds / 1000) / 60) * 360;
+            const minuteDegrees = ((minutes + seconds / 60) / 60) * 360;
+            const hourDegrees = (((hours % 12) + minutes / 60) / 12) * 360;
+
+            document.getElementById('secHand').style.transform = `rotate(${secondDegrees}deg)`;
+            document.getElementById('minHand').style.transform = `rotate(${minuteDegrees}deg)`;
+            document.getElementById('hourHand').style.transform = `rotate(${hourDegrees}deg)`;
+
+            // Update digital core text
+            const hh = String(hours).padStart(2, '0');
+            const mm = String(minutes).padStart(2, '0');
+            document.getElementById('digitalTime').innerText = `${hh}:${mm}`;
+        }
+
+        function triggerImpulse() {
+            const core = document.querySelector('.core-hub');
+            core.style.borderColor = '#00ffcc';
+            core.style.boxShadow = '0 0 25px #00ffcc';
+            setTimeout(() => {
+                core.style.borderColor = '#ff3366';
+                core.style.boxShadow = '0 0 15px rgba(255,51,102,0.5)';
+            }, 500);
+        }
+
+        setInterval(updateClock, 50);
+        updateClock();
+    </script>
+</body>
+</html>
